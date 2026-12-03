@@ -1,4 +1,4 @@
-import { demoRequest, resetDemo, updateDraft } from './demo.js?v=consent-14';
+import { demoRequest, resetDemo, updateDraft } from './demo.js?v=product-copy-1';
 import { screens, agreement, opener } from './questions.js?v=consent-1';
 
 const app = document.querySelector('#app');
