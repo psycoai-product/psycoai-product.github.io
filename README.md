@@ -1,2 +1,5 @@
-# psycoai-product.github.io
-产品开发测试 · GitHub Pages
+# 产品开发测试
+
+本仓库部署公开测试页面。对话和问卷暂存在当前浏览器会话。为了生成回复，发送的文字由服务端接口交给 DeepSeek 处理。
+
+字体使用霞鹜文楷屏幕阅读版。界面字体打包在 wenkai-ui.css 中，字体版权与许可见 OFL.txt。

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f0e4">
+  <meta name="description" content="聊一件最近发生的小事，体验 AI 对话，分享你的感受。">
+  <meta property="og:title" content="产品开发测试 · AI 对话体验">
+  <meta property="og:description" content="聊一件最近发生的小事。分享多少，由你决定。">
+  <title>产品开发测试</title>
+  <link rel="stylesheet" href="./wenkai-ui.css">
+  <link rel="stylesheet" href="./style.css?v=mobile-1">
+  <script type="module" src="./app.js?v=mobile-1"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="./" aria-label="产品开发测试首页"><span class="brand-mark" aria-hidden="true">测</span></a>
+      <div class="header-actions">
+        <button type="button" id="previous" class="link-button" disabled>返回上一页</button>
+        <span id="mode-label" class="mode" hidden>流程测试</span>
+        <button type="button" id="exit" class="link-button" hidden>退出测试</button>
+      </div>
+    </div>
+  </header>
+  <main id="app" class="app" aria-busy="true"><p class="waiting" role="status">正在打开测试页面…</p></main>
+  <footer class="footer"><span>产品开发测试</span><span>测试版</span></footer>
+  <div id="achievement" class="achievement" role="status" aria-live="polite"></div>
+  <dialog id="exit-dialog">
+    <form method="dialog">
+      <h2>结束本次参与？</h2>
+      <p>退出后，本次体验将结束。</p>
+      <div class="button-row"><button class="secondary" value="cancel">继续参与</button><button class="primary" value="exit">确认退出</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
