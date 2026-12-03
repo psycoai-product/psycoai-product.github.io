@@ -1,5 +1,5 @@
-import { demoRequest, resetDemo, updateDraft } from './demo.js?v=mobile-1';
-import { screens, agreement, opener } from './questions.js?v=product-test-1';
+import { demoRequest, resetDemo, updateDraft } from './demo.js?v=consent-14';
+import { screens, agreement, opener } from './questions.js?v=consent-1';
 
 const app = document.querySelector('#app');
 const exit = document.querySelector('#exit');
@@ -139,8 +139,7 @@ function consentPage() {
     if (location.search) history.replaceState(null, '', location.pathname);
     form.append(invite.box);
   }
-  form.append(formCheck('我已年满 18 岁。', 'eligible'));
-  form.append(formCheck('我已阅读参与说明，自愿参加。', 'agree'));
+  form.append(formCheck('我已年满 14 周岁，已阅读参与说明并自愿参加。', 'agree'));
   const actions = field('div', '', 'button-row');
   actions.append(button('开始体验', 'primary', 'submit'));
   const error = errorLine();
@@ -148,7 +147,7 @@ function consentPage() {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const values = new FormData(form);
-    submit('/api/start', { eligible: values.has('eligible'), agree: values.has('agree'),
+    submit('/api/start', { agree: values.has('agree'),
       consentVersion: config.consent.version, invite: values.get('invite') }, error, '正在开始…');
   });
   panel.append(form);

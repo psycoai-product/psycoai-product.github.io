@@ -1,7 +1,7 @@
 const sessionKey = 'xin-xing-demo-four-turns';
 const sequence = ['home', 'chat', 'chat', 'chat', 'chat', 'surveyIntro', 'surveyCount', 'presence', 'post', 'background', 'done'];
 const consent = {
-  version: 'demo-v3',
+  version: 'demo-v5',
   paragraphs: [
     '我们正在开发一款 AI 辅助心理分析产品，想了解它在对话中的回复表现。请结合自己的近况回答，分享你愿意谈的内容。',
     '建议先交流四轮，你可以继续聊，也可以随时结束对话。你发送的文字会交给 DeepSeek 生成回复，本站仅在当前浏览器会话中暂存体验进度。',
@@ -104,7 +104,7 @@ export async function demoRequest(path, { body, fetcher = fetch, signal } = {}) 
   let state = session();
   if (path === '/api/state') return respond({ mode: 'demo', consent, state: view(state) });
   if (path === '/api/start') {
-    if (!body?.eligible || !body.agree || body.consentVersion !== consent.version) throw Error('请确认已阅读参与说明。');
+    if (body?.agree !== true || body.consentVersion !== consent.version) throw Error('请确认已年满 14 周岁并自愿参加。');
     if (!state) {
       const group = crypto.getRandomValues(new Uint8Array(1))[0] % conditions.length;
       state = {
