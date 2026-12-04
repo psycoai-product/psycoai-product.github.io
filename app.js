@@ -1,4 +1,5 @@
 import { demoRequest, resetDemo, updateDraft } from './demo.js?v=product-copy-1';
+import { clearResearch, researchActive, researchClient } from './research-client.js?v=1';
 import { screens, agreement, opener } from './questions.js?v=consent-1';
 
 const app = document.querySelector('#app');
@@ -27,7 +28,7 @@ let busy = false;
 let pendingReply;
 let cancelVoice;
 
-const request = demoRequest;
+const request = researchClient(demoRequest);
 
 function setFeedback(target, message) {
   target.textContent = message;
@@ -76,7 +77,7 @@ async function submit(path, body, error, waiting, thread, signal) {
     for (const [node, disabled] of previous) node.disabled = disabled;
     busy = false;
     exit.disabled = false;
-    previousPage.disabled = !state;
+    previousPage.disabled = !state || (researchActive() && state.stage === 'done');
   }
 }
 
@@ -102,18 +103,6 @@ function formCheck(text, name) {
   return label;
 }
 
-function inputWithLabel(name, label, type = 'text') {
-  const box = field('div');
-  const caption = field('label', label);
-  caption.htmlFor = name;
-  const input = field('input');
-  input.id = name;
-  input.name = name;
-  input.type = type;
-  box.append(caption, input);
-  return { box, input };
-}
-
 function consentPage() {
   const hero = field('div', '', 'hero');
   const copy = field('section', '', 'hero-copy');
@@ -128,18 +117,11 @@ function consentPage() {
   const panel = field('section', '', 'sheet consent');
   panel.append(title('参与说明'));
   for (const para of config.consent.paragraphs) panel.append(field('p', para));
-  if (config.consent.contact) panel.append(field('p', '联系客服 ' + config.consent.contact, 'contact'));
+  if (config.consent.contact) panel.append(field('p', '项目联系邮箱 ' + config.consent.contact, 'contact'));
   const form = field('form');
-  if (config.mode === 'live') {
-    const invite = inputWithLabel('invite', '邀请码');
-    invite.input.value = new URLSearchParams(location.search).get('invite') || '';
-    invite.input.maxLength = 64;
-    invite.input.required = true;
-    invite.input.autocomplete = 'off';
-    if (location.search) history.replaceState(null, '', location.pathname);
-    form.append(invite.box);
-  }
-  form.append(formCheck('我已年满 14 周岁，已阅读参与说明并自愿参加。', 'agree'));
+  form.append(formCheck(config.mode === 'live'
+    ? '我已年满 14 周岁，已阅读参与说明，同意按说明处理我的数据，并自愿参加。'
+    : '我已年满 14 周岁，已阅读参与说明并自愿参加。', 'agree'));
   const actions = field('div', '', 'button-row');
   actions.append(button('开始体验', 'primary', 'submit'));
   const error = errorLine();
@@ -148,7 +130,7 @@ function consentPage() {
     event.preventDefault();
     const values = new FormData(form);
     submit('/api/start', { agree: values.has('agree'),
-      consentVersion: config.consent.version, invite: values.get('invite') }, error, '正在开始…');
+      consentVersion: config.consent.version }, error, '正在开始…');
   });
   panel.append(form);
   hero.append(copy, panel);
@@ -345,7 +327,7 @@ function chatPage() {
   input.value = state.drafts[state.draftKey] ?? state.rounds[state.round - 1]?.user ?? '';
   const counter = field('span', input.value.length + ' / 420', 'hint');
   input.addEventListener('input', () => {
-    updateDraft(input.value);
+    if (!researchActive()) updateDraft(input.value);
     counter.textContent = input.value.length + ' / 420';
   });
   help.append(privacy, counter);
@@ -435,7 +417,9 @@ function surveyIntroPage() {
   section.append(title('邀请你填写问卷'));
   section.append(field('p', '谢谢你愿意花时间和我们聊一聊。我们想知道这次对话带给你怎样的体验，也想听听你的真实感受。', 'sheet-lead'));
   section.append(field('p', '如果你愿意，想请你再花几分钟填一份简短问卷。你的回答会帮助我们了解这款产品还有哪些地方需要改进。没有标准答案，按自己的感受填写就好。'));
-  section.append(field('p', '填写完全自愿。你可以跳过任何题目，或者现在结束体验。测试版的答案只暂存在当前浏览器会话。', 'hint'));
+  section.append(field('p', config.mode === 'live'
+    ? '填写完全自愿。你可以跳过任何题目，或者现在结束体验。保存方式见首页参与说明。'
+    : '填写完全自愿。你可以跳过任何题目，或者现在结束体验。测试版的答案只暂存在当前浏览器会话。', 'hint'));
   const actions = field('div', '', 'button-row');
   const begin = button('查看问卷说明');
   const decline = button('暂不填写', 'link-button');
@@ -473,7 +457,7 @@ function surveyPage() {
   const draft = state.drafts[state.index] ?? {};
   for (const item of screen.questions) form.append(question(item, draft[item[0]]));
   const answers = () => Object.fromEntries([...new FormData(form)].map(([id, value]) => [id, Number(value)]));
-  form.addEventListener('change', () => updateDraft(answers()));
+  form.addEventListener('change', () => { if (!researchActive()) updateDraft(answers()); });
   const actions = field('div', '', 'button-row');
   const finish = state.stage === 'background';
   actions.append(button(finish ? '提交并结束' : '提交并继续', 'primary', 'submit'));
@@ -506,12 +490,23 @@ function endPage() {
   const restart = button('重新体验', 'secondary');
   restart.addEventListener('click', () => {
     resetDemo();
+    if (researchActive()) clearResearch();
     state = null;
     achievement.replaceChildren();
     render(true);
   });
   actions.append(restart);
-  section.append(actions);
+  const error = errorLine();
+  if (researchActive()) {
+    const withdraw = button('撤回同意并删除本次记录', 'secondary');
+    withdraw.addEventListener('click', () => {
+      if (window.confirm('确定撤回同意并删除本次记录吗？')) {
+        submit('/api/withdraw', {}, error, '正在删除…');
+      }
+    });
+    actions.append(withdraw);
+  }
+  section.append(actions, error);
   return flow(section);
 }
 
@@ -541,8 +536,9 @@ function showAchievement(name, ...lines) {
 function render(focus = false) {
   app.setAttribute('aria-busy', 'false');
   modeLabel.hidden = config.mode !== 'demo';
+  document.querySelector('.footer span:last-child').textContent = config.mode === 'live' ? '参与体验' : '测试版';
   exit.hidden = !state || state.stage === 'done';
-  previousPage.disabled = !state;
+  previousPage.disabled = !state || (researchActive() && state.stage === 'done');
   const pages = { chat: chatPage, surveyIntro: surveyIntroPage, surveyCount: surveyCountPage, done: endPage };
   app.classList.toggle('app--chat', state?.stage === 'chat');
   app.replaceChildren(state ? (pages[state.stage] ?? surveyPage)() : consentPage());
